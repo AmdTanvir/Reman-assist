@@ -178,3 +178,16 @@ table.t tr.hl td { background: var(--orl); }
   .fc-row .ctl { grid-column: 2; justify-self: start; }
 }
 @media print { .proto, .topbar, .row-btns { display: none; } }
+
+/* v3 additions: search chips, clickable stepper, printable quote */
+.chip { display: inline-flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.25; border-radius: 10px; }
+.chip .chip-sub { font-size: 12px; color: var(--mut); }
+.chip.chip-on { border: 2px solid var(--or); background: var(--orl); }
+.stepper .go { cursor: pointer; }
+.stepper .go:hover { outline: 2px solid var(--or); }
+@media print {
+  body.printing > *:not(#modal-root) { display: none !important; }
+  body.printing .modal-bg { position: static; background: none; padding: 0; }
+  body.printing .modal { box-shadow: none; max-height: none; }
+  body.printing .modal .mh button, body.printing .row-btns { display: none; }
+}

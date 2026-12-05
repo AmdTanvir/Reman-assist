@@ -12,31 +12,31 @@ export const PRICES = {
 
 export const VEHICLES = [
   {
-    vin: 'JTDKN36U101234567', make: 'Toyota', model: 'Prius 1.8 HEV', year: 2014,
+    vin: 'JTDKN36U101234567', plate: 'AB-123-CD', make: 'Toyota', model: 'Prius 1.8 HEV', year: 2014,
     oe: '88370-47033', ref: 'RA-TY-0047', supported: true, coding: 'plug',
     newTrade: 780, hours: 4.0, voltage: 'HV, as OE', protocol: 'LIN', refrigerant: 'As OE',
     stock: 4, serial: 'RA27-000184', insulation: 312,
   },
   {
-    vin: 'VF1AG000X60123456', make: 'Renault', model: 'Zoe R110', year: 2018,
+    vin: 'VF1AG000X60123456', plate: 'FG-456-HJ', make: 'Renault', model: 'Zoe R110', year: 2018,
     oe: '92600-XXXXX (example)', ref: 'RA-RN-0012', supported: true, coding: 'init',
     newTrade: 820, hours: 4.0, voltage: 'HV, as OE', protocol: 'CAN', refrigerant: 'As OE',
     stock: 3, serial: 'RA27-000207', insulation: 284,
   },
   {
-    vin: 'SJNFAAZE0U6012345', make: 'Nissan', model: 'Leaf (ZE0)', year: 2012,
+    vin: 'SJNFAAZE0U6012345', plate: 'KL-789-MN', make: 'Nissan', model: 'Leaf (ZE0)', year: 2012,
     oe: '92600-3NG0A', ref: 'RA-NI-0021', supported: true, coding: 'plug',
     newTrade: 800, hours: 3.5, voltage: 'HV, as OE', protocol: 'CAN', refrigerant: 'As OE',
     stock: 2, serial: 'RA27-000231', insulation: 335,
   },
   {
-    vin: 'VNKKD3D3X0A123456', make: 'Toyota', model: 'Yaris Hybrid', year: 2017,
+    vin: 'VNKKD3D3X0A123456', plate: 'PR-246-ST', make: 'Toyota', model: 'Yaris Hybrid', year: 2017,
     oe: '88370-XXXXX (example)', ref: 'RA-TY-0052', supported: true, coding: 'code',
     newTrade: 760, hours: 4.5, voltage: 'HV, as OE', protocol: 'LIN', refrigerant: 'As OE',
     stock: 0, serial: 'RA27-000246', insulation: 298,
   },
   {
-    vin: '5YJ3E7EB0LF123456', make: 'Tesla', model: 'Model 3', year: 2020,
+    vin: '5YJ3E7EB0LF123456', plate: 'TV-135-WX', make: 'Tesla', model: 'Model 3', year: 2020,
     oe: '—', ref: null, supported: false, coding: 'locked',
     newTrade: 950, hours: 3.5,
   },

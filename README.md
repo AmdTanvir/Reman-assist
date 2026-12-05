@@ -15,7 +15,9 @@ Built by **Team 15 (Grenoble INP – UGA)** for the **Reman Challenge 2026, Part
 | `app.html#/distributor` | Distributor view: stock advice, margin per unit, money case, core returns |
 | `app.html#/academy` | Training module *e-Compressor Essentials*: four lessons, a 5-question test and a certificate |
 
-Suggested demo path: pick the **Toyota Prius** chip → *Run the fault check* → enter 119 Ω and 0.3 Ω, mark the others OK, choose **Burnt oil** → order → tick the checklist, add both photos, enter 250 MΩ, pass, pass, 6.5 °C → log the job → sign the core-return declaration → move the status to *Deposit credited* → open the owner dashboard.
+Search by full VIN, the last 6–8 characters of a VIN, a number plate (e.g. `AB-123-CD`), an OE number (e.g. `88370-47033`) or our reference (e.g. `RA-TY-0047`). Spaces, dashes and lower case are accepted. Completed steps in the step bar are clickable.
+
+Suggested demo path: pick the **Toyota Prius** chip → *Run the fault check* → click **Fill sample values** (or enter 119 Ω and 0.3 Ω, mark the others OK and choose **Burnt oil**) → order → tick the checklist, add both photos, enter 250 MΩ, pass, pass, 6.5 °C → log the job → sign the core-return declaration → move the status to *Deposit credited* → open the owner dashboard.
 
 The demo keeps its progress in the browser (localStorage). Use **Reset demo** in the yellow bar to start again.
 

@@ -11,7 +11,7 @@ const fresh = () => ({
 });
 function newJob() {
   return {
-    step: 1, vIdx: null, vinInput: '',
+    step: 1, maxStep: 1, vIdx: null, vinInput: '', searchMsg: '',
     quote: { rate: 75, margin: 0 },
     fault: { codes: null, fuse: null, can: '', interlock: '', connector: null, suction: null },
     order: null,
@@ -64,16 +64,21 @@ $('#reset').addEventListener('click', (e) => { e.preventDefault(); S = fresh(); 
    ============================================================ */
 const STEPS = ['Find your part', 'Fault check', 'Order', 'Fit and log', 'Core return'];
 function stepper(cur) {
+  const max = Math.max(S.job.maxStep || 1, cur);
   return `<div class="stepper">${STEPS.map((s, i) => {
     const n = i + 1, cls = n < cur ? 'done' : n === cur ? 'cur' : '';
-    return `<div class="${cls}"><b>STEP ${n}</b>${s}</div>`;
+    const can = n !== cur && n <= max;
+    return `<div class="${cls} ${can ? 'go' : ''}" ${can ? `data-go="${n}" role="button" tabindex="0" title="Go to step ${n}"` : ''}><b>STEP ${n}</b>${s}</div>`;
   }).join('')}</div>`;
 }
 function viewJob(params) {
   const vinParam = params.get('vin');
-  if (vinParam && S.job.step === 1) {
+  if (vinParam) {
     const i = VEHICLES.findIndex((v) => v.vin === vinParam);
-    if (i >= 0) { S.job.vIdx = i; S.job.vinInput = vinParam; save(); }
+    if (i >= 0 && i !== S.job.vIdx) {
+      if (jobHasProgress(S.job)) { S.job = newJob(); toast(`New job started for ${VEHICLES[i].make} ${VEHICLES[i].model}`); }
+      S.job.vIdx = i; S.job.vinInput = vinParam; S.job.searchMsg = ''; save();
+    }
   }
   if (vinParam) history.replaceState(null, '', '#/job');
   const step = S.job.step;
@@ -82,15 +87,51 @@ function viewJob(params) {
   const body = [null, jobFind, jobFault, jobOrder, jobFit, jobCore][step]();
   $('#view').innerHTML = head + body;
   $('#newjob').onclick = () => { S.job = newJob(); save(); location.hash = '#/job'; route(); };
+  document.querySelectorAll('[data-go]').forEach((el) => {
+    const go = () => { S.job.step = Number(el.dataset.go); save(); route(); };
+    el.onclick = go; el.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  });
   bindJob(step);
 }
 
 /* step 1: VIN look-up */
+const norm = (t) => String(t || '').toUpperCase().replace(/[\s.\-_/]/g, '');
+function findVehicle(q) {
+  const n = norm(q);
+  if (!n) return { idx: null, msg: 'Enter a VIN (17 characters), a number plate or an OE reference.' };
+  let i = VEHICLES.findIndex((v) => norm(v.vin) === n || norm(v.plate) === n || (v.ref && norm(v.ref) === n) || (!/X{3}/.test(v.oe) && norm(v.oe) === n));
+  if (i < 0 && n.length >= 6 && n.length < 17) {
+    const hits = VEHICLES.map((v, k) => (norm(v.vin).endsWith(n) ? k : -1)).filter((k) => k >= 0);
+    if (hits.length === 1) i = hits[0];
+  }
+  if (i >= 0) return { idx: i, msg: '' };
+  if (n.length === 17) return { idx: null, msg: `VIN ${n} is not in this prototype's sample data. Pick one of the sample vehicles below.` };
+  return { idx: null, msg: `No match for "${q.trim()}". Try a full VIN, a plate such as AB-123-CD, an OE number or one of the sample vehicles below.` };
+}
+function jobHasProgress(j) {
+  return j.step > 1 || j.order || Object.values(j.fault).some((x) => x !== null && x !== '');
+}
+function selectVehicle(idx, input) {
+  if (idx !== null && S.job.vIdx !== null && idx !== S.job.vIdx && jobHasProgress(S.job)) {
+    const q = S.job.quote;
+    S.job = newJob(); S.job.quote = q;
+    toast(`New job started for ${VEHICLES[idx].make} ${VEHICLES[idx].model}`);
+  }
+  S.job.vIdx = idx;
+  S.job.vinInput = input;
+  save();
+}
+function quoteNumbers(v) {
+  const q = S.job.quote, labour = v.hours * q.rate;
+  const reman = (PRICES.trade * (1 + q.margin / 100) + labour) * (1 + PRICES.vat);
+  const neu = (v.newTrade * (1 + q.margin / 100) + labour) * (1 + PRICES.vat);
+  return { labour, reman, neu, save: neu - reman };
+}
 function jobFind() {
   const v = veh();
   let res = '';
-  if (S.job.vinInput && !v) {
-    res = `<div class="card mt16"><h3>No match for "${esc(S.job.vinInput)}"</h3><p class="muted mb0">This prototype knows five sample vehicles. Pick one of the chips above.</p></div>`;
+  if (S.job.searchMsg) {
+    res = `<div class="verdict v-warn">${esc(S.job.searchMsg)}</div>`;
   } else if (v && !v.supported) {
     const c = CODING[v.coding];
     res = `<div class="card mt16"><h3>${esc(v.make)} ${esc(v.model)} (${v.year})</h3>
@@ -98,13 +139,9 @@ function jobFind() {
       <p class="muted small">Out of scope at launch: models whose software is locked to the OEM network. REMAN Assist refers the job to a partner specialist so the garage keeps the customer relationship.</p>
       <div class="row-btns"><button class="btn sec" data-act="helpline">Call the helpline</button></div></div>`;
   } else if (v) {
-    const c = CODING[v.coding];
-    const q = S.job.quote;
-    const labour = v.hours * q.rate;
-    const reman = (PRICES.trade * (1 + q.margin / 100) + labour) * (1 + PRICES.vat);
-    const neu = (v.newTrade * (1 + q.margin / 100) + labour) * (1 + PRICES.vat);
+    const c = CODING[v.coding], q = S.job.quote, n = quoteNumbers(v);
     res = `<div class="grid2 mt16"><div class="card">
-      <p class="muted small mt0 mb0">${esc(v.make)} ${esc(v.model)} (${v.year}) · factory compressor OE ${esc(v.oe)}</p>
+      <p class="muted small mt0 mb0">${esc(v.make)} ${esc(v.model)} (${v.year}) · plate ${esc(v.plate)} · factory compressor OE ${esc(v.oe)}</p>
       <h3 class="mt8">Our reference ${v.ref}</h3>
       <span class="badge b-or">POE oil pre-charged</span><span class="badge b-nv">Refrigerant: ${v.refrigerant}</span><span class="badge b-nv">${v.protocol} control</span>
       <span class="badge ${c.cls === 'ok' ? 'b-ok' : 'b-warn'}">${c.label}</span>
@@ -118,21 +155,22 @@ function jobFind() {
       <div class="row-btns"><button class="btn" data-act="tofault">Run the fault check first</button></div>
     </div>
     <div class="card orl"><h3>Quote for the driver</h3>
-      <label class="label small">Your labour rate (€/h, ex VAT)</label><input class="input" type="number" id="rate" min="30" max="200" value="${q.rate}">
-      <label class="label small mt8">Your margin on the part (%)</label><input class="input" type="number" id="margin" min="0" max="60" value="${q.margin}">
+      <label class="label small" for="rate">Your labour rate (€/h, ex VAT)</label><input class="input" type="number" inputmode="decimal" id="rate" min="0" max="300" value="${q.rate}">
+      <label class="label small mt8" for="margin">Your margin on the part (%)</label><input class="input" type="number" inputmode="decimal" id="margin" min="0" max="100" value="${q.margin}">
       <div class="mt16">
-        <div class="kv"><span>Labour ${v.hours.toFixed(1)} h</span><b>${eur(labour)}</b></div>
-        <div class="kv"><span>Driver price with REMAN Assist</span><b>${eur(reman)} incl. VAT</b></div>
-        <div class="kv"><span>Driver price with a new part</span><b>${eur(neu)} incl. VAT</b></div>
-        <div class="kv"><span><b>Driver saves</b></span><b class="ok-t">${eur(neu - reman)}</b></div>
+        <div class="kv"><span>Labour ${v.hours.toFixed(1)} h</span><b id="q-labour">${eur(n.labour)}</b></div>
+        <div class="kv"><span>Driver price with REMAN Assist</span><b><span id="q-reman">${eur(n.reman)}</span> incl. VAT</b></div>
+        <div class="kv"><span>Driver price with a new part</span><b><span id="q-new">${eur(n.neu)}</span> incl. VAT</b></div>
+        <div class="kv"><span><b>Driver saves</b></span><b class="ok-t" id="q-save">${eur(n.save)}</b></div>
       </div>
       <div class="row-btns"><button class="btn sec small" data-act="printquote">Print the quote</button></div>
     </div></div>`;
   }
-  return `<div class="card"><label class="label" for="vin">VIN, plate or OE reference</label>
-    <div style="display:flex;gap:10px"><input class="input" id="vin" placeholder="e.g. JTDKN36U101234567" value="${esc(S.job.vinInput)}"><button class="btn" id="find">Find</button></div>
-    <div class="chips">${VEHICLES.map((x, i) => `<button class="chip" data-v="${i}">${esc(x.make)} ${esc(x.model)} · ${x.vin}</button>`).join('')}</div>
-    <p class="small muted mb0">Sample VINs for the prototype. In the real product, distributors can embed this look-up in their ordering system.</p></div>${res}`;
+  return `<div class="card"><label class="label" for="vin">VIN, number plate or OE reference</label>
+    <form id="findform" style="display:flex;gap:10px" autocomplete="off"><input class="input" id="vin" placeholder="e.g. JTDKN36U101234567, AB-123-CD or 88370-47033" value="${esc(S.job.vinInput)}"><button class="btn" type="submit">Find</button></form>
+    <p class="small muted mb0 mt8">Sample vehicles for the prototype:</p>
+    <div class="chips">${VEHICLES.map((x, i) => `<button class="chip ${S.job.vIdx === i ? 'chip-on' : ''}" data-v="${i}"><b>${esc(x.make)} ${esc(x.model)}</b><span class="chip-sub">${x.plate} · ${x.vin}</span></button>`).join('')}</div>
+    <p class="small muted mb0">In the real product, distributors can embed this look-up in their ordering system.</p></div>${res}`;
 }
 
 /* step 2: fault check */
@@ -151,23 +189,33 @@ function jobFault() {
   const v = veh(), f = S.job.fault;
   const rows = FAULT_STEPS.map((s, i) => {
     let ctl = '';
-    if (s.type === 'bool') ctl = `<div class="seg" data-f="${s.id}"><button data-val="1" class="${f[s.id] === true ? 'on' : ''}">OK</button><button data-val="0" class="${f[s.id] === false ? 'on' : ''}">Not OK</button></div>`;
-    if (s.type === 'num') ctl = `<span class="small muted">${s.target}</span> <input class="num" data-n="${s.id}" type="number" step="0.1" value="${esc(f[s.id])}" aria-label="${s.label}"> ${s.unit}`;
-    if (s.type === 'suction') ctl = `<div class="seg" data-f="suction"><button data-val="clean" class="${f.suction === 'clean' ? 'on' : ''}">Clean</button><button data-val="burnt" class="${f.suction === 'burnt' ? 'on' : ''}">Burnt oil</button></div>`;
-    return `<div class="fc-row"><span class="n">${i + 1}</span><span>${s.label}</span>${ctl}</div>`;
+    if (s.type === 'bool') ctl = `<div class="seg" data-f="${s.id}"><button data-val="1" class="${f[s.id] === true ? 'on-ok' : ''}">✓ OK</button><button data-val="0" class="${f[s.id] === false ? 'on-bad' : ''}">✗ Not OK</button></div>`;
+    if (s.type === 'num') ctl = `<span class="small muted">${s.target}</span><input class="num" data-n="${s.id}" type="number" inputmode="decimal" step="0.1" value="${esc(f[s.id])}" aria-label="${s.label}"><span>${s.unit}</span>`;
+    if (s.type === 'suction') ctl = `<div class="seg" data-f="suction"><button data-val="clean" class="${f.suction === 'clean' ? 'on-ok' : ''}">Clean</button><button data-val="burnt" class="${f.suction === 'burnt' ? 'on-bad' : ''}">Burnt oil</button></div>`;
+    return `<div class="fc-row"><span class="n">${i + 1}</span><span>${s.label}</span><div class="ctl">${ctl}</div></div>`;
   }).join('');
   const vd = faultVerdict();
-  let verdict = '';
-  if (vd.kind === 'pending') verdict = `<div class="verdict v-info">Complete the checks in order. Limits are loaded for ${esc(v.make)} ${esc(v.model)}.</div>`;
-  if (vd.kind === 'check') verdict = `<div class="verdict v-warn">Check this first: ${vd.step.label}. ${vd.step.hint}<br><span class="small">Do not order a compressor yet. In our interviews, 18 of 40 suspected compressors turned out to be something else.</span></div>`;
-  if (vd.kind === 'refer') verdict = `<div class="verdict v-info">All checks pass and the suction port is clean: the compressor is probably not the fault. Check the inverter supply and wiring, or call the helpline before ordering.</div>`;
-  if (vd.kind === 'replace') verdict = `<div class="verdict v-ok">Verdict: compressor fault. Replace the compressor, filter-drier and expansion valve, and flush the system. The kit includes all three.</div>`;
-  return `<div class="grid2"><div class="card"><h3>Fault check · carmaker order</h3>${rows}${verdict}
-    <div class="row-btns"><button class="btn" data-act="toorder" ${vd.kind === 'replace' ? '' : 'disabled'}>Order ${v.ref}</button>
-    <button class="btn sec" data-act="helpline">Call the helpline</button><button class="btn sec" data-act="back">Back</button></div></div>
+  const verdict = verdictHtml(vd, v);
+  return `<div class="grid2"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="mb0">Fault check · carmaker order</h3><button class="btn sec small" id="sample">Fill sample values</button></div>${rows}<div id="verdict">${verdict}</div>
+    <div class="row-btns"><button class="btn" id="orderbtn" data-act="toorder" ${vd.kind === 'replace' ? '' : 'disabled'}>Order ${v.ref}</button>
+    <button class="btn sec" data-act="helpline">Call the helpline</button><button class="btn sec" data-act="back">Back</button></div>
+    <p class="small muted" id="lockhint">${vd.kind === 'replace' ? '' : 'The order unlocks when the verdict is "compressor fault".'}</p></div>
     <div><div class="card soft"><h3>Why check first?</h3><p class="mt0">An electric compressor costs €760–820 new. Leaks, sensors, wiring and inverter faults often look like a dead compressor, and a wrong part cannot be explained to the driver.</p>
     <p class="small muted mb0">Sequence based on a carmaker service bulletin for hybrid and electric models (NHTSA TSB 19-HA-001H).</p></div>
-    <div class="card mt16"><h4>Try it</h4><p class="small mb0">Enter 119 Ω and 0.3 Ω, mark everything OK and choose <b>Burnt oil</b> to get a compressor-fault verdict. Enter 60 Ω for CAN to see a "check this first" verdict.</p></div></div></div>`;
+    <div class="card mt16"><h4>Try it</h4><p class="small mb0">Click <b>Fill sample values</b>, or mark checks 1, 2 and 5 <b>OK</b> (green), enter 119 Ω and 0.3 Ω, and choose <b>Burnt oil</b>. Change CAN to 60 Ω to see a "check this first" verdict.</p></div></div></div>`;
+}
+
+function verdictHtml(vd, v) {
+  if (vd.kind === 'pending') return `<div class="verdict v-info">Complete the six checks in order. Limits are loaded for ${esc(v.make)} ${esc(v.model)}.</div>`;
+  if (vd.kind === 'check') return `<div class="verdict v-warn">Check this first: ${vd.step.label}. ${vd.step.hint}<br><span class="small">Do not order a compressor yet. In our interviews, 18 of 40 suspected compressors turned out to be something else.</span></div>`;
+  if (vd.kind === 'refer') return `<div class="verdict v-info">All checks pass and the suction port is clean: the compressor is probably not the fault. Check the inverter supply and wiring, or call the helpline before ordering.</div>`;
+  return `<div class="verdict v-ok">Verdict: compressor fault. Replace the compressor, filter-drier and expansion valve, and flush the system. The kit includes all three.</div>`;
+}
+function refreshVerdict() {
+  const vd = faultVerdict(), ok = vd.kind === 'replace';
+  $('#verdict').innerHTML = verdictHtml(vd, veh());
+  $('#orderbtn').disabled = !ok;
+  $('#lockhint').textContent = ok ? '' : 'The order unlocks when the verdict is "compressor fault".';
 }
 
 /* step 3: order */
@@ -220,12 +268,12 @@ function jobFit() {
     : `<div class="check"><input type="checkbox" data-coding="1" ${I.coding ? 'checked' : ''} id="c-coding"><label for="c-coding">${c.label} done with an OEM-compatible tool or a partner session</label></div>`;
   const insMsg = I.insulation === '' ? '' : st.insOk ? '<span class="ok-t small">OK</span>' : '<span class="bad-t small">Too low: do not run. Check for PAG contamination and call the helpline.</span>';
   return `<div class="grid2"><div class="card"><h3>Installation checklist · ${v.ref}</h3>${checks}${coding}
-    <div class="fc-row"><span class="n">✓</span><span>Insulation resistance after fit (limit ≥ 10 MΩ)</span><span><input class="num" id="ins" type="number" value="${esc(I.insulation)}"> MΩ</span></div><div>${insMsg}</div>
-    <div class="fc-row"><span class="n">✓</span><span>Leak test</span><div class="seg" data-t="leak"><button data-val="1" class="${I.leak === true ? 'on' : ''}">Pass</button><button data-val="0" class="${I.leak === false ? 'on' : ''}">Fail</button></div></div>
-    <div class="fc-row"><span class="n">✓</span><span>Function test (compressor runs, no warnings)</span><div class="seg" data-t="func"><button data-val="1" class="${I.func === true ? 'on' : ''}">Pass</button><button data-val="0" class="${I.func === false ? 'on' : ''}">Fail</button></div></div>
-    <div class="fc-row"><span class="n">✓</span><span>Vent outlet temperature (≤ 10 °C)</span><span><input class="num" id="tmp" type="number" step="0.1" value="${esc(I.temp)}"> °C</span></div>
-    <div class="row-btns"><button class="btn" data-act="log" ${st.all ? '' : 'disabled'}>Log the job · extend warranty to 3 years</button></div>
-    ${st.all ? '' : '<p class="small muted">Tick every step, add the two photos and enter passing test values to log the job.</p>'}</div>
+    <div class="fc-row"><span class="n">✓</span><span>Insulation resistance after fit (limit ≥ 10 MΩ)</span><div class="ctl"><input class="num" id="ins" type="number" inputmode="decimal" value="${esc(I.insulation)}"><span>MΩ</span></div></div><div id="insmsg">${insMsg}</div>
+    <div class="fc-row"><span class="n">✓</span><span>Leak test</span><div class="seg" data-t="leak"><button data-val="1" class="${I.leak === true ? 'on-ok' : ''}">✓ Pass</button><button data-val="0" class="${I.leak === false ? 'on-bad' : ''}">✗ Fail</button></div></div>
+    <div class="fc-row"><span class="n">✓</span><span>Function test (compressor runs, no warnings)</span><div class="seg" data-t="func"><button data-val="1" class="${I.func === true ? 'on-ok' : ''}">✓ Pass</button><button data-val="0" class="${I.func === false ? 'on-bad' : ''}">✗ Fail</button></div></div>
+    <div class="fc-row"><span class="n">✓</span><span>Vent outlet temperature (≤ 10 °C)</span><div class="ctl"><input class="num" id="tmp" type="number" inputmode="decimal" step="0.1" value="${esc(I.temp)}"><span>°C</span></div></div>
+    <div class="row-btns"><button class="btn" id="logbtn" data-act="log" ${st.all ? '' : 'disabled'}>Log the job · extend warranty to 3 years</button></div>
+    <p class="small muted" id="loghint">${st.all ? '' : 'Tick every step, add the two photos and enter passing test values to log the job.'}</p></div>
     <div><div class="card orl"><h3>Stuck?</h3><p class="mt0">The helpline is free for garages and distributors' counter staff. For commissioning, book a video session with an HV- and refrigerant-qualified expert.</p>
     <div class="row-btns"><button class="btn" data-act="helpline">Call the helpline (free)</button><button class="btn sec" data-act="session">Book expert session · €${PRICES.session}</button></div></div>
     <div class="card mt16"><h4>Box insert</h4><ol class="small mb0"><li>Fault check first</li><li>HV-qualified person only; confirm 0 V</li><li>POE-only machine; never PAG or PAG dye</li><li>Coding if flagged</li><li>Scan the QR code for this VIN's video</li><li>Return the old unit in this box</li></ol></div></div></div>`;
@@ -265,23 +313,32 @@ function bindJob(step) {
   const view = $('#view');
   view.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); act(b.dataset.act); }));
   if (step === 1) {
-    const find = () => {
-      const val = $('#vin').value.trim().toUpperCase();
-      S.job.vinInput = val;
-      S.job.vIdx = VEHICLES.findIndex((v) => v.vin === val || (v.ref && v.ref === val) || v.oe === val);
-      if (S.job.vIdx < 0) S.job.vIdx = null;
-      save(); route();
-    };
-    $('#find').onclick = find;
-    $('#vin').addEventListener('keydown', (e) => { if (e.key === 'Enter') find(); });
-    view.querySelectorAll('[data-v]').forEach((c) => c.onclick = () => { S.job.vIdx = Number(c.dataset.v); S.job.vinInput = VEHICLES[S.job.vIdx].vin; save(); route(); });
-    ['rate', 'margin'].forEach((id) => { const el = $('#' + id); if (el) el.addEventListener('change', () => { S.job.quote[id] = Math.max(0, Number(el.value) || 0); save(); route(); }); });
+    $('#findform').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = $('#vin').value;
+      const r = findVehicle(val);
+      if (r.idx === null) { S.job.vIdx = null; S.job.vinInput = val; S.job.searchMsg = r.msg; save(); route(); return; }
+      S.job.searchMsg = '';
+      selectVehicle(r.idx, val.trim()); route();
+    });
+    view.querySelectorAll('[data-v]').forEach((c) => c.onclick = () => { S.job.searchMsg = ''; selectVehicle(Number(c.dataset.v), VEHICLES[Number(c.dataset.v)].vin); route(); });
+    ['rate', 'margin'].forEach((id) => {
+      const el = $('#' + id); if (!el) return;
+      el.addEventListener('input', () => {
+        const x = Number(String(el.value).replace(',', '.'));
+        S.job.quote[id] = Number.isFinite(x) && x >= 0 ? x : 0; save();
+        const n = quoteNumbers(veh());
+        $('#q-labour').textContent = eur(n.labour); $('#q-reman').textContent = eur(n.reman);
+        $('#q-new').textContent = eur(n.neu); $('#q-save').textContent = eur(n.save);
+      });
+    });
   }
   if (step === 2) {
     view.querySelectorAll('.seg[data-f]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.onclick = () => {
       const k = g.dataset.f; S.job.fault[k] = k === 'suction' ? b.dataset.val : b.dataset.val === '1'; save(); route();
     }));
-    view.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('change', () => { S.job.fault[inp.dataset.n] = inp.value; save(); route(); }));
+    view.querySelectorAll('[data-n]').forEach((inp) => inp.addEventListener('input', () => { S.job.fault[inp.dataset.n] = inp.value.replace(',', '.'); save(); refreshVerdict(); }));
+    $('#sample').onclick = () => { Object.assign(S.job.fault, { codes: true, fuse: true, can: '119', interlock: '0.3', connector: true, suction: 'burnt' }); save(); route(); toast('Sample values filled'); };
   }
   if (step === 4) {
     const I = S.job.install;
@@ -289,8 +346,14 @@ function bindJob(step) {
     view.querySelectorAll('[data-p]').forEach((p) => p.onclick = () => { I.photos[p.dataset.p] = !I.photos[p.dataset.p]; save(); route(); });
     const cd = view.querySelector('[data-coding]'); if (cd) cd.onchange = () => { I.coding = cd.checked; save(); route(); };
     view.querySelectorAll('.seg[data-t]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.onclick = () => { I[g.dataset.t] = b.dataset.val === '1'; save(); route(); }));
-    const ins = $('#ins'); if (ins) ins.addEventListener('change', () => { I.insulation = ins.value; save(); route(); });
-    const tmp = $('#tmp'); if (tmp) tmp.addEventListener('change', () => { I.temp = tmp.value; save(); route(); });
+    const refresh = () => {
+      const st = installState();
+      $('#logbtn').disabled = !st.all;
+      $('#loghint').textContent = st.all ? '' : 'Tick every step, add the two photos and enter passing test values to log the job.';
+      $('#insmsg').innerHTML = I.insulation === '' ? '' : st.insOk ? '<span class="ok-t small">OK</span>' : '<span class="bad-t small">Too low: do not run. Check for PAG contamination and call the helpline.</span>';
+    };
+    const ins = $('#ins'); if (ins) ins.addEventListener('input', () => { I.insulation = ins.value.replace(',', '.'); save(); refresh(); });
+    const tmp = $('#tmp'); if (tmp) tmp.addEventListener('input', () => { I.temp = tmp.value.replace(',', '.'); save(); refresh(); });
   }
   if (step === 5) {
     view.querySelectorAll('[data-d]').forEach((c) => c.onchange = () => { S.job.core.decl[c.dataset.d] = c.checked; save(); route(); });
@@ -322,13 +385,29 @@ function act(a) {
     case 'report': showReport(v); return;
     case 'helpline': showHelpline(); return;
     case 'session': showSession(); return;
-    case 'printquote': window.print(); return;
+    case 'printquote': showQuote(v); return;
     default: return;
   }
+  S.job.maxStep = Math.max(S.job.maxStep || 1, S.job.step);
   save(); route();
 }
 
 /* modals */
+function showQuote(v) {
+  const n = quoteNumbers(v), q = S.job.quote;
+  modal('Repair quote', `<div id="quote-doc">
+    <p class="mt0"><b>Demo garage · Grenoble</b><br><span class="small muted">Quote no. Q-${String(Date.now()).slice(-5)} · valid 15 days</span></p>
+    <div class="kv"><span>Vehicle</span><b>${esc(v.make)} ${esc(v.model)} (${v.year}) · ${esc(v.plate)}</b></div>
+    <div class="kv"><span>Work</span><b>Replace electric A/C compressor, filter-drier and valve; flush and recharge</b></div>
+    <div class="kv"><span>Remanufactured compressor ${v.ref} + kit</span><b>${eur(PRICES.trade * (1 + q.margin / 100))}</b></div>
+    <div class="kv"><span>Labour ${v.hours.toFixed(1)} h × ${eur(q.rate)}</span><b>${eur(n.labour)}</b></div>
+    <div class="kv"><span>VAT 20%</span><b>${eur(n.reman / 1.2 * 0.2)}</b></div>
+    <div class="kv"><span><b>Total incl. VAT</b></span><b>${eur(n.reman)}</b></div>
+    <div class="card soft mt16 small">Same job with a new part: ${eur(n.neu)} incl. VAT. <b>You save ${eur(n.save)}.</b> The remanufactured unit is 100% tested, with a test report per serial number and a 2-year warranty (3 years when the installation is logged).</div></div>
+    <div class="row-btns"><button class="btn" id="doprint">Print</button></div>`, (root) => {
+    root.querySelector('#doprint').onclick = () => { document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); };
+  });
+}
 function showReport(v) {
   modal(`Unit test report · ${v.serial}`, `
     <div class="kv"><span>Reference</span><b>${v.ref}</b></div><div class="kv"><span>Replaces OE</span><b>${esc(v.oe)}</b></div>
