@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REMAN Assist · Electric A/C compressors, fitted right first time</title>
+  <meta name="description" content="Prototype of REMAN Assist: a remanufactured electric A/C compressor sold with the know-how to diagnose, fit and return it. Reman Challenge 2026, Team 15.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="proto">Prototype for the Reman Challenge 2026 (Team 15). All vehicles, prices and values are illustrative.</div>
+  <div class="wrap lnav">
+    <a class="brand" href="index.html">REMAN <b>Assist</b></a>
+    <nav>
+      <a href="app.html#/job">Find your part</a>
+      <a href="app.html#/academy">Training</a>
+      <a href="app.html#/distributor">For distributors</a>
+      <a class="btn small" href="app.html#/job">Open the garage app</a>
+    </nav>
+  </div>
+
+  <section class="hero">
+    <div class="wrap grid">
+      <div>
+        <span class="tag">FOR INDEPENDENT GARAGES</span>
+        <h1>Electric A/C compressors. Fitted right. First time.</h1>
+        <p>Remanufactured, 100% tested e-compressors for hybrids and EVs, with a fault check before you order, the right oil in the box, a helpline and a safe core return through your usual distributor.</p>
+        <div class="row-btns">
+          <a class="btn" href="app.html#/job">Find your part by VIN</a>
+          <a class="btn ghost" href="app.html#/academy">Try the training</a>
+        </div>
+      </div>
+      <div class="tool">
+        <h3>Is the compressor really the problem?</h3>
+        <p class="muted small mt0">Pick a sample vehicle to see what REMAN Assist tells you before you order.</p>
+        <select id="veh" class="input" aria-label="Sample vehicle"></select>
+        <div id="out" class="card soft mt16 small"></div>
+        <a id="go" class="btn block mt16" href="app.html#/job">Run the full fault check</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="stats">
+      <div><b>~€300</b><span>below a new compressor</span></div>
+      <div><b>100%</b><span>units tested, report per serial</span></div>
+      <div><b>3 yrs</b><span>warranty when the job is logged</span></div>
+      <div><b>10 days</b><span>deposit credit after core return</span></div>
+    </div>
+
+    <h2 class="sec">How it works</h2>
+    <div class="steps4">
+      <div><h4>1 · Check</h4>Run the fault check and find the part by VIN. The coding flag tells you before ordering if a partner tool is needed.</div>
+      <div><h4>2 · Order</h4>Order from your usual distributor. Stocked references arrive in 24–48 h with the kit and the test report.</div>
+      <div><h4>3 · Fit</h4>Fit with the kit, the checklist and the helpline. Log the job to extend the warranty to 3 years.</div>
+      <div><h4>4 · Return</h4>Put the old unit in the same box. Prepaid pick-up; deposit credited within 10 working days.</div>
+    </div>
+
+    <div class="quote">"Don't sell it as just another part: tested, documented, with a technical hotline and a reasonable warranty."<span>Interview garage, Grenoble area, November 2026</span></div>
+
+    <h2 class="sec">Try the prototype</h2>
+    <p class="muted mt0">Three views of the same product, one for each customer.</p>
+    <div class="roles">
+      <a class="role-card" href="app.html#/job"><h4>Technician</h4><p>Follow one complete job: VIN look-up, fault check, order, fitting checklist and core return.</p></a>
+      <a class="role-card" href="app.html#/owner"><h4>Garage owner</h4><p>See retained jobs, first-time fixes, open deposits, certified staff and the business case.</p></a>
+      <a class="role-card" href="app.html#/distributor"><h4>Distributor</h4><p>Stock advice for the top references, margin per unit and core returns in transit.</p></a>
+    </div>
+  </div>
+
+  <footer class="lfoot">
+    <div class="wrap">REMAN Assist is a concept prototype by Team 15 (Grenoble INP – UGA) for the Reman Challenge 2026. Prices ex VAT and illustrative. Fitting needs an HV-qualified technician and refrigerant attestation. A published LCA puts a remanufactured A/C compressor at about 76% less CO₂e than a new one.</div>
+  </footer>
+
+  <script type="module">
+    import { VEHICLES, CODING, PRICES } from './js/data.js';
+    const sel = document.getElementById('veh'), out = document.getElementById('out'), go = document.getElementById('go');
+    VEHICLES.forEach((v, i) => sel.add(new Option(`${v.make} ${v.model} (${v.year})`, i)));
+    function show() {
+      const v = VEHICLES[sel.value], c = CODING[v.coding];
+      go.href = `app.html#/job?vin=${v.vin}`;
+      if (!v.supported) {
+        out.innerHTML = `<b>${v.make} ${v.model}</b><br><span class="badge b-bad">${c.label}</span><br>${c.text}`;
+        return;
+      }
+      out.innerHTML = `<b>Before you order:</b> check the 30 A HV fuse, CAN resistance (≈ 120 Ω), the HV interlock and the HV connector. If the suction port shows burnt oil, the compressor is the fault.<br><br>
+        Reman reference <b>${v.ref}</b> · <span class="badge b-${c.cls === 'ok' ? 'ok' : 'warn'}">${c.label}</span><br>
+        Trade price <b>€${PRICES.trade}</b> + €${PRICES.deposit} deposit, about €${v.newTrade - PRICES.trade} below new.`;
+    }
+    sel.addEventListener('change', show); show();
+  </script>
+</body>
+</html>
