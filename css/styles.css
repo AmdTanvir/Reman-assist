@@ -109,7 +109,12 @@ main { padding: 24px 0 48px; }
 .fc-row .n { width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: #fff; padding: 7px 12px; font-size: 14px; }
+.seg button { background: #F2F4F6; color: var(--mut); font-weight: 600; }
+.seg button + button { border-left: 1.5px solid var(--line); }
 .seg button.on { background: var(--navy); color: #fff; }
+.seg button.on-ok { background: var(--ok); color: #fff; }
+.seg button.on-bad { background: var(--red); color: #fff; }
+.ctl { display: flex; align-items: center; gap: 8px; white-space: nowrap; justify-self: end; }
 .num { width: 92px; border: 1.5px solid var(--line); border-radius: 8px; padding: 7px 8px; text-align: right; }
 .verdict { border-radius: 12px; padding: 14px 16px; margin-top: 14px; font-weight: 600; }
 .v-ok { background: var(--okl); color: #145C3C; border: 1.5px solid #9BD3B4; }
@@ -169,5 +174,7 @@ table.t tr.hl td { background: var(--orl); }
   .roles { grid-template-columns: 1fr; }
   .hero h1 { font-size: 34px; }
   .lnav nav a:not(.btn) { display: none; }
+  .fc-row { grid-template-columns: 28px 1fr; }
+  .fc-row .ctl { grid-column: 2; justify-self: start; }
 }
 @media print { .proto, .topbar, .row-btns { display: none; } }
