@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=5">
 </head>
 <body>
-  <div class="proto">Prototype for the Reman Challenge 2026 (Team 15). All vehicles, prices and values are illustrative.</div>
+  <div class="proto">Prototype for the Reman Challenge 2026 (Team 15). All vehicles, prices and values are illustrative. · v5</div>
   <div class="wrap lnav">
     <a class="brand" href="index.html">REMAN <b>Assist</b></a>
     <nav>
@@ -72,11 +72,11 @@
   </div>
 
   <footer class="lfoot">
-    <div class="wrap">REMAN Assist is a concept prototype by Team 15 (Grenoble INP – UGA) for the Reman Challenge 2026. Prices ex VAT and illustrative. Fitting needs an HV-qualified technician and refrigerant attestation. A published LCA puts a remanufactured A/C compressor at about 76% less CO₂e than a new one.</div>
+    <div class="wrap">REMAN Assist is a concept prototype by Team 15 (Grenoble INP – UGA) for the Reman Challenge 2026. Prices ex VAT and illustrative. Fitting needs an HV-qualified technician and refrigerant attestation. Remanufactured car parts cause about 60% less CO₂e than new ones on average (BORG LCAs); the figure for electric units is to be confirmed.</div>
   </footer>
 
   <script type="module">
-    import { VEHICLES, CODING, PRICES } from './js/data.js';
+    import { VEHICLES, CODING, PRICES, tradeOf } from './js/data.js?v=5';
     const sel = document.getElementById('veh'), out = document.getElementById('out'), go = document.getElementById('go');
     VEHICLES.forEach((v, i) => sel.add(new Option(`${v.make} ${v.model} (${v.year})`, i)));
     function show() {
@@ -88,7 +88,7 @@
       }
       out.innerHTML = `<b>Before you order:</b> check the 30 A HV fuse, CAN resistance (≈ 120 Ω), the HV interlock and the HV connector. If the suction port shows burnt oil, the compressor is the fault.<br><br>
         Reman reference <b>${v.ref}</b> · <span class="badge b-${c.cls === 'ok' ? 'ok' : 'warn'}">${c.label}</span><br>
-        Trade price <b>€${PRICES.trade}</b> + €${PRICES.deposit} deposit, about €${v.newTrade - PRICES.trade} below new.`;
+        Trade price <b>€${tradeOf(v)}</b> + €${PRICES.deposit} deposit, about €${v.newTrade - tradeOf(v)} below new.`;
     }
     sel.addEventListener('change', show); show();
   </script>

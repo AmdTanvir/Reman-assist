@@ -1,5 +1,5 @@
 // REMAN Assist – clickable prototype (vanilla JS, no build step)
-import { PRICES, VEHICLES, CODING, FAULT_STEPS, DISTRIBUTORS, INSTALL_STEPS, LESSONS, QUIZ, FAILURE_CAUSES } from './data.js';
+import { PRICES, tradeOf, buyOf, VEHICLES, CODING, FAULT_STEPS, DISTRIBUTORS, INSTALL_STEPS, LESSONS, QUIZ, FAILURE_CAUSES } from './data.js?v=5';
 
 /* ---------- state ---------- */
 const KEY = 'reman-assist-demo-v1';
@@ -123,7 +123,7 @@ function selectVehicle(idx, input) {
 }
 function quoteNumbers(v) {
   const q = S.job.quote, labour = v.hours * q.rate;
-  const reman = (PRICES.trade * (1 + q.margin / 100) + labour) * (1 + PRICES.vat);
+  const reman = (tradeOf(v) * (1 + q.margin / 100) + labour) * (1 + PRICES.vat);
   const neu = (v.newTrade * (1 + q.margin / 100) + labour) * (1 + PRICES.vat);
   return { labour, reman, neu, save: neu - reman };
 }
@@ -146,7 +146,7 @@ function jobFind() {
       <span class="badge b-or">POE oil pre-charged</span><span class="badge b-nv">Refrigerant: ${v.refrigerant}</span><span class="badge b-nv">${v.protocol} control</span>
       <span class="badge ${c.cls === 'ok' ? 'b-ok' : 'b-warn'}">${c.label}</span>
       <div class="mt16">
-        <div class="kv"><span>Trade price</span><b>${eur(PRICES.trade)} + ${eur(PRICES.deposit)} deposit</b></div>
+        <div class="kv"><span>Trade price</span><b>${eur(tradeOf(v))} + ${eur(PRICES.deposit)} deposit</b></div>
         <div class="kv"><span>New part, typical trade price</span><b>${eur(v.newTrade)}</b></div>
         <div class="kv"><span>At your distributor</span><b>${v.stock > 0 ? `${v.stock} in stock · 24–48 h` : 'On order · 3–5 days'}</b></div>
         <div class="kv"><span>Test report</span><b><a href="#" data-act="report">View sample report ›</a></b></div>
@@ -227,7 +227,7 @@ function jobOrder() {
       <div class="kv"><span>Part</span><b>${v.ref} · remanufactured e-compressor + fitting kit</b></div>
       <div class="kv"><span>From</span><b>${esc(d.name)}</b></div>
       <div class="kv"><span>Delivery</span><b>${d.eta}</b></div>
-      <div class="kv"><span>Invoice (ex VAT)</span><b>${eur(PRICES.trade)} + ${eur(PRICES.deposit)} refundable deposit</b></div>
+      <div class="kv"><span>Invoice (ex VAT)</span><b>${eur(tradeOf(v))} + ${eur(PRICES.deposit)} refundable deposit</b></div>
       <div class="kv"><span>Serial number</span><b>${v.serial}</b></div>
       <div class="row-btns"><button class="btn" data-act="tofit">The part has arrived: start fitting</button><button class="btn sec" data-act="report">View the unit's test report</button></div></div>
       <div class="card soft"><h3>In the box</h3><ul class="mt0"><li>Unit with POE oil pre-charged, orange caps on HV and refrigerant ports</li><li>Filter-drier, expansion valve, O-ring and seal set</li><li>Sealed POE top-up bottle</li><li>"POE only · no PAG · no dye" stickers ×2</li><li>Orange HV safety card and box insert</li><li>Printed test report, driver explainer, core-return pack</li></ul></div></div>`;
@@ -235,9 +235,9 @@ function jobOrder() {
   return `<div class="grid2"><div class="card"><h3>Order through your distributor</h3>
     <p class="mt0">The fault check result is saved with the order, so a warranty claim never starts with "was it really the compressor?".</p>
     ${DISTRIBUTORS.map((d, i) => `<label class="check"><input type="radio" name="dist" value="${d.id}" ${i === 0 ? 'checked' : ''}><span><b>${esc(d.name)}</b><br><span class="small muted">${d.km} km · next delivery: ${d.eta} · ${v.stock > 0 ? 'in stock' : 'on order, 3–5 days'}</span></span></label>`).join('')}
-    <div class="kv mt8"><span>${v.ref}</span><b>${eur(PRICES.trade)} + ${eur(PRICES.deposit)} deposit</b></div>
+    <div class="kv mt8"><span>${v.ref}</span><b>${eur(tradeOf(v))} + ${eur(PRICES.deposit)} deposit</b></div>
     <div class="row-btns"><button class="btn" data-act="place">Place order</button><button class="btn sec" data-act="back">Back</button></div></div>
-    <div class="card orl"><h3>Standard support is included</h3><p class="mt0 mb0">Fault check, VIN look-up, kit, test report, videos, free helpline, 2-year warranty (3 years when logged) and prepaid core return. Expert video sessions are €${PRICES.session}, no fix no fee.</p></div></div>`;
+    <div class="card orl"><h3>Standard support is included</h3><p class="mt0 mb0">Readiness check, fault check, VIN look-up, kit, test report, videos, free helpline, 2-year warranty (3 years when logged) and prepaid core return. Expert video sessions are €${PRICES.session}, no fix no fee.</p></div></div>`;
 }
 
 /* step 4: fit and log */
@@ -399,7 +399,7 @@ function showQuote(v) {
     <p class="mt0"><b>Demo garage · Grenoble</b><br><span class="small muted">Quote no. Q-${String(Date.now()).slice(-5)} · valid 15 days</span></p>
     <div class="kv"><span>Vehicle</span><b>${esc(v.make)} ${esc(v.model)} (${v.year}) · ${esc(v.plate)}</b></div>
     <div class="kv"><span>Work</span><b>Replace electric A/C compressor, filter-drier and valve; flush and recharge</b></div>
-    <div class="kv"><span>Remanufactured compressor ${v.ref} + kit</span><b>${eur(PRICES.trade * (1 + q.margin / 100))}</b></div>
+    <div class="kv"><span>Remanufactured compressor ${v.ref} + kit</span><b>${eur(tradeOf(v) * (1 + q.margin / 100))}</b></div>
     <div class="kv"><span>Labour ${v.hours.toFixed(1)} h × ${eur(q.rate)}</span><b>${eur(n.labour)}</b></div>
     <div class="kv"><span>VAT 20%</span><b>${eur(n.reman / 1.2 * 0.2)}</b></div>
     <div class="kv"><span><b>Total incl. VAT</b></span><b>${eur(n.reman)}</b></div>
@@ -424,7 +424,7 @@ function showReport(v) {
 }
 function showHelpline() {
   modal('Technical helpline', `<p class="mt0">Free for garages and for distributors' counter staff. Answered by HV- and refrigerant-qualified technicians.</p>
-    <div class="kv"><span>Phone</span><b>0X XX XX XX XX (placeholder)</b></div><div class="kv"><span>Hours</span><b>Mon–Fri 7:30–18:00</b></div>
+    <div class="kv"><span>Phone</span><b>Number given at launch</b></div><div class="kv"><span>Hours</span><b>Mon–Fri 7:30–18:00</b></div>
     <div class="kv"><span>Target</span><b>80% solved within 30 minutes</b></div>
     <div class="row-btns"><button class="btn" id="cb">Request a call-back</button></div>`, (root) => {
     root.querySelector('#cb').onclick = () => { closeModal(); toast('Call-back requested · within 30 minutes'); };
@@ -453,7 +453,7 @@ function viewOwner() {
   ];
   const rows = [...S.jobsDone, ...base].slice(0, 8);
   $('#view').innerHTML = `<div class="page-h"><div><h1>Owner dashboard</h1><p>Demo garage, Grenoble · ${S.pro ? 'REMAN Assist Pro' : 'Standard support'}</p></div>
-    <button class="btn ${S.pro ? 'sec' : ''} small" id="pro">${S.pro ? 'Switch back to Standard' : `Upgrade to Pro · €${PRICES.pro}/year`}</button></div>
+    <button class="btn ${S.pro ? 'sec' : ''} small" id="pro">${S.pro ? 'Switch back to Standard' : `Upgrade to Pro · €${PRICES.pro}/year, up to ${PRICES.proSessions} sessions`}</button></div>
     <div class="grid4">
       <div class="card stat"><b>${fits}</b><span>compressor jobs this year</span></div>
       <div class="card stat"><b>96%</b><span>first-time fix</span></div>
@@ -496,9 +496,9 @@ function viewDistributor() {
   ];
   $('#view').innerHTML = `<div class="page-h"><div><h1>Distributor view</h1><p>Grenoble Sud branch · about 70 garage customers (demo)</p></div></div>
     <div class="grid4">
-      <div class="card stat"><b>${eur(PRICES.distributorBuy)}</b><span>your buy price</span></div>
-      <div class="card stat"><b>${eur(PRICES.trade)}</b><span>garage trade price</span></div>
-      <div class="card stat or"><b>${eur(PRICES.trade - PRICES.distributorBuy)} · 19%</b><span>your margin per unit</span></div>
+      <div class="card stat"><b>€370 / €410</b><span>your buy price (Toyota / Zoe, Leaf)</span></div>
+      <div class="card stat"><b>€460 / €510</b><span>garage trade price, support included</span></div>
+      <div class="card stat or"><b>€90–100 · ~20%</b><span>your margin per unit (average €96)</span></div>
       <div class="card stat"><b>≤ 10 days</b><span>deposit credit to your garages</span></div>
     </div>
     <div class="grid2 mt16"><div class="card"><h3>Stock advice · next 90 days</h3>
@@ -518,7 +518,7 @@ function viewDistributor() {
     $('#rsv').textContent = Math.round(share * 100) + '%';
     const today = 17 * 110, after = units * (PRICES.trade - PRICES.distributorBuy);
     $('#mc').innerHTML = `<div class="kv"><span>Today: 17 units × €110</span><b>${eur(today)}</b></div>
-      <div class="kv"><span>With REMAN Assist: ${units} units × €${PRICES.trade - PRICES.distributorBuy}</span><b>${eur(after)}</b></div>
+      <div class="kv"><span>With REMAN Assist: ${units} units × about €${PRICES.trade - PRICES.distributorBuy}</span><b>${eur(after)}</b></div>
       <div class="kv"><span><b>Difference per year</b></span><b class="${after >= today ? 'ok-t' : 'bad-t'}">${after >= today ? '+' : ''}${eur(after - today)}</b></div>`;
   };
   $('#rs').oninput = calc; calc();

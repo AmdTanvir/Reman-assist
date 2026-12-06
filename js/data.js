@@ -2,13 +2,18 @@
 // All VINs, references, serials and measured values are fictional examples.
 
 export const PRICES = {
-  trade: 490,          // garage trade price, ex VAT
-  distributorBuy: 395, // distributor purchase price, ex VAT
+  trade: 490,          // average garage trade price (40% Toyota at 460, 60% Zoe/Leaf at 510), ex VAT
+  distributorBuy: 394, // average distributor purchase price (370 / 410), ex VAT
+  proSessions: 12,     // expert sessions included in Pro per site per year
   deposit: 170,        // refundable core deposit
   session: 39,         // expert video session, no fix no fee
   pro: 590,            // REMAN Assist Pro, per site per year
   vat: 0.20,
 };
+
+// Prices by vehicle family: Toyota hybrids 460 (distributor buys at 370), Renault Zoe and Nissan Leaf 510 (410)
+export const tradeOf = (v) => (v && v.make === 'Toyota' ? 460 : 510);
+export const buyOf = (v) => (v && v.make === 'Toyota' ? 370 : 410);
 
 export const VEHICLES = [
   {
