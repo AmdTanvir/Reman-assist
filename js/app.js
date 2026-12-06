@@ -1,5 +1,5 @@
 // REMAN Assist – clickable prototype (vanilla JS, no build step)
-import { PRICES, tradeOf, buyOf, VEHICLES, CODING, FAULT_STEPS, DISTRIBUTORS, INSTALL_STEPS, LESSONS, QUIZ, FAILURE_CAUSES } from './data.js?v=5';
+import { PRICES, tradeOf, buyOf, VEHICLES, CODING, FAULT_STEPS, DISTRIBUTORS, INSTALL_STEPS, LESSONS, QUIZ, FAILURE_CAUSES } from './data.js?v=7';
 
 /* ---------- state ---------- */
 const KEY = 'reman-assist-demo-v1';

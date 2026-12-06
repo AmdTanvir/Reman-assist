@@ -9,16 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=7">
 </head>
 <body>
-  <div class="proto">Prototype for the Reman Challenge 2026 (Team 15). All vehicles, prices and values are illustrative. · v5</div>
+  <div class="proto">Prototype for the Reman Challenge 2026 (Team 15). All vehicles, prices and values are illustrative. · v6</div>
   <div class="wrap lnav">
     <a class="brand" href="index.html">REMAN <b>Assist</b></a>
     <nav>
       <a href="app.html#/job">Find your part</a>
       <a href="app.html#/academy">Training</a>
       <a href="app.html#/distributor">For distributors</a>
+      <a href="#contact">Contact</a>
       <a class="btn small" href="app.html#/job">Open the garage app</a>
     </nav>
   </div>
@@ -69,6 +70,12 @@
       <a class="role-card" href="app.html#/owner"><h4>Garage owner</h4><p>See retained jobs, first-time fixes, open deposits, certified staff and the business case.</p></a>
       <a class="role-card" href="app.html#/distributor"><h4>Distributor</h4><p>Stock advice for the top references, margin per unit and core returns in transit.</p></a>
     </div>
+
+    <h2 class="sec" id="contact">Contact</h2>
+    <div class="contact-card">
+      <p class="mt0">This web app was created by <b>Md Tanvir Ahmed</b> (Team 15, Grenoble INP – UGA) for the Reman Challenge 2026.</p>
+      <p class="mb0">Questions or feedback: <a href="mailto:amdtanvir.002@gmail.com">amdtanvir.002@gmail.com</a></p>
+    </div>
   </div>
 
   <footer class="lfoot">
@@ -76,7 +83,7 @@
   </footer>
 
   <script type="module">
-    import { VEHICLES, CODING, PRICES, tradeOf } from './js/data.js?v=5';
+    import { VEHICLES, CODING, PRICES, tradeOf } from './js/data.js?v=7';
     const sel = document.getElementById('veh'), out = document.getElementById('out'), go = document.getElementById('go');
     VEHICLES.forEach((v, i) => sel.add(new Option(`${v.make} ${v.model} (${v.year})`, i)));
     function show() {
@@ -88,7 +95,7 @@
       }
       out.innerHTML = `<b>Before you order:</b> check the 30 A HV fuse, CAN resistance (≈ 120 Ω), the HV interlock and the HV connector. If the suction port shows burnt oil, the compressor is the fault.<br><br>
         Reman reference <b>${v.ref}</b> · <span class="badge b-${c.cls === 'ok' ? 'ok' : 'warn'}">${c.label}</span><br>
-        Trade price <b>€${tradeOf(v)}</b> + €${PRICES.deposit} deposit, about €${v.newTrade - tradeOf(v)} below new.`;
+        Trade price <b>€${tradeOf(v)}</b> + €${PRICES.deposit} deposit, about €300 below a new part.`;
     }
     sel.addEventListener('change', show); show();
   </script>

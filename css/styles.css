@@ -191,3 +191,8 @@ table.t tr.hl td { background: var(--orl); }
   body.printing .modal { box-shadow: none; max-height: none; }
   body.printing .modal .mh button, body.printing .row-btns { display: none; }
 }
+
+/* contact */
+.contact-card { border: 1.5px solid var(--line); border-left: 5px solid var(--or); border-radius: 14px; padding: 18px 20px; margin: 8px 0 36px; font-size: 16px; }
+.contact-card a { color: var(--navy); font-weight: 700; }
+html { scroll-behavior: smooth; }
