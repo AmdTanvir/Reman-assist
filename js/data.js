@@ -36,7 +36,7 @@ export const VEHICLES = [
   },
   {
     vin: 'VNKKD3D3X0A123456', plate: 'PR-246-ST', make: 'Toyota', model: 'Yaris Hybrid', year: 2017,
-    oe: '88370-XXXXX (example)', ref: 'RA-TY-0052', supported: true, coding: 'code',
+    oe: '88370-XXXXX (example)', ref: 'RA-TY-0052', supported: true, coding: 'plug',
     newTrade: 760, hours: 4.5, voltage: 'HV, as OE', protocol: 'LIN', refrigerant: 'As OE',
     stock: 0, serial: 'RA27-000246', insulation: 298,
   },
@@ -48,13 +48,13 @@ export const VEHICLES = [
 ];
 
 export const CODING = {
-  plug: { label: 'Plug and play', cls: 'ok', text: 'No coding needed after fitting.' },
-  init: { label: 'Initialisation needed', cls: 'warn', text: 'Run the initialisation routine with your diagnostic tool, or book a partner remote session.' },
+  plug: { label: 'Plug and play', cls: 'ok', text: 'No coding needed after fitting. Use a diagnostic tool to clear A/C fault codes and run the function test.' },
+  init: { label: 'Initialisation may be needed', cls: 'warn', text: 'Run the initialisation routine with your diagnostic tool if required, or book a partner remote session.' },
   code: { label: 'Coding needed', cls: 'warn', text: 'Coding needs an OEM-compatible tool. Use your own or a partner remote coding session.' },
   locked: { label: 'Not supported yet', cls: 'bad', text: 'Software access is locked to the OEM network for this model. We refer you to a partner specialist.' },
 };
 
-// Fault check in carmaker order (NHTSA TSB 19-HA-001H logic)
+// Fault check in carmaker order (logic of Hyundai TSB 20-HA-001H, which supersedes TSB 19-HA-001H)
 export const FAULT_STEPS = [
   { id: 'codes', label: 'Battery-system fault codes cleared', type: 'bool', hint: 'Resolve any battery-system codes first.' },
   { id: 'fuse', label: 'HV fuse (30 A) intact', type: 'bool', hint: 'Replace the fuse and find why it blew.' },

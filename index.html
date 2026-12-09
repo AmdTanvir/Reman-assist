@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/styles.css?v=8">
 </head>
 <body>
   <div class="proto">Prototype for the Reman Challenge 2026 (Team 15). All vehicles, prices and values are illustrative. · v6</div>
@@ -83,7 +83,7 @@
   </footer>
 
   <script type="module">
-    import { VEHICLES, CODING, PRICES, tradeOf } from './js/data.js?v=7';
+    import { VEHICLES, CODING, PRICES, tradeOf } from './js/data.js?v=8';
     const sel = document.getElementById('veh'), out = document.getElementById('out'), go = document.getElementById('go');
     VEHICLES.forEach((v, i) => sel.add(new Option(`${v.make} ${v.model} (${v.year})`, i)));
     function show() {

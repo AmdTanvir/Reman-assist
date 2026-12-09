@@ -1,5 +1,5 @@
 // REMAN Assist – clickable prototype (vanilla JS, no build step)
-import { PRICES, tradeOf, buyOf, VEHICLES, CODING, FAULT_STEPS, DISTRIBUTORS, INSTALL_STEPS, LESSONS, QUIZ, FAILURE_CAUSES } from './data.js?v=7';
+import { PRICES, tradeOf, buyOf, VEHICLES, CODING, FAULT_STEPS, DISTRIBUTORS, INSTALL_STEPS, LESSONS, QUIZ, FAILURE_CAUSES } from './data.js?v=8';
 
 /* ---------- state ---------- */
 const KEY = 'reman-assist-demo-v1';
@@ -443,13 +443,13 @@ function showSession() {
    ============================================================ */
 function viewOwner() {
   const demo = S.jobsDone.length;
-  const fits = 23 + demo, retained = 5 + demo;
+  const fits = 7 + demo, retained = 2 + demo;
   const certified = 2 + (S.academy.certified ? 1 : 0);
   const base = [
     { date: '2027-03-14', vehicle: 'Renault Zoe R110', ref: 'RA-RN-0012', result: 'First-time fix', deposit: 'Credited' },
     { date: '2027-03-09', vehicle: 'Toyota Prius 1.8 HEV', ref: 'RA-TY-0047', result: 'First-time fix', deposit: 'Credited' },
     { date: '2027-03-02', vehicle: 'Nissan Leaf (ZE0)', ref: 'RA-NI-0021', result: 'Fault check: not the compressor', deposit: '—' },
-    { date: '2027-02-26', vehicle: 'Toyota Yaris Hybrid', ref: 'RA-TY-0052', result: 'First-time fix (partner coding)', deposit: 'In transit' },
+    { date: '2027-02-26', vehicle: 'Toyota Yaris Hybrid', ref: 'RA-TY-0052', result: 'First-time fix', deposit: 'In transit' },
   ];
   const rows = [...S.jobsDone, ...base].slice(0, 8);
   $('#view').innerHTML = `<div class="page-h"><div><h1>Owner dashboard</h1><p>Demo garage, Grenoble · ${S.pro ? 'REMAN Assist Pro' : 'Standard support'}</p></div>
@@ -467,7 +467,7 @@ function viewOwner() {
       <label class="label small">Compressor jobs kept per year: <span id="bjv"></span></label><input class="range" type="range" id="bj" min="0" max="15" value="${retained}">
       <label class="label small mt8">Value of each kept job (labour and parts margin): <span id="bvv"></span></label><input class="range" type="range" id="bv" min="300" max="900" step="50" value="600">
       <div id="bc" class="mt16"></div>
-      <p class="small muted mb0">Interview garages lost €500–700 per compressor job that left the workshop.</p></div></div>
+      <p class="small muted mb0">Interview garages lost €500–700 per compressor job that left the workshop. A garage like GAR-01 would keep about two such jobs a year (about €1,000–1,250).</p></div></div>
     <div class="grid3 mt16">
       <div class="card"><h4>Open deposits</h4><p class="mt0 mb0">1 core in transit · ${eur(PRICES.deposit)}</p></div>
       <div class="card"><h4>Next training</h4><p class="mt0 mb0">e-Compressor Essentials, lesson 4 · <a href="#/academy">continue</a></p></div>
